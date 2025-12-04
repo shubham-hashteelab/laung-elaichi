@@ -1,0 +1,328 @@
+# Room Inspection API Configuration
+# Professional real estate inspection system with configurable prompts
+
+# =============================================================================
+# SERVER CONFIGURATION
+# =============================================================================
+server:
+  host: "0.0.0.0"
+  port: 8000
+  title: "Professional Room Inspection API"
+  description: "AI-powered room inspection system for real estate professionals"
+  version: "1.0.0"
+  debug: false
+  reload: false
+
+# =============================================================================
+# LLAMA SERVER CONFIGURATION
+# =============================================================================
+llama_server:
+  # Connection settings
+  url: "https://a8oii26aw5l3c1-8000.proxy.runpod.net/v1/chat/completions"
+  model: "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8"
+  timeout: 120
+  max_retries: 3
+  retry_delay: 1.0
+  
+  # Health check endpoint (optional)
+  health_check_url: "http://0.0.0.0:8080/health"
+  health_check_timeout: 5
+
+# =============================================================================
+# IMAGE PROCESSING CONFIGURATION
+# =============================================================================
+image:
+  # Maximum dimension for image resizing
+  max_side: 448
+  
+  # Image quality settings
+  quality: 90
+  format: "JPEG"
+  
+  # Supported image formats
+  supported_formats:
+    - "image/jpeg"
+    - "image/png" 
+    - "image/webp"
+    - "image/bmp"
+    - "image/tiff"
+  
+  # Maximum file size (in MB)
+  max_file_size_mb: 10
+
+# =============================================================================
+# GENERATION PARAMETERS
+# =============================================================================
+generation:
+  # Default parameters
+  default:
+    temperature: 0.1
+    max_tokens: 2048
+    top_k: 1
+    top_p: 0.9
+  
+  # Parameter limits
+  limits:
+    temperature:
+      min: 0.0
+      max: 1.0
+    max_tokens:
+      min: 512
+      max: 4096
+    top_k:
+      min: 1
+      max: 100
+
+# =============================================================================
+# INSPECTION SYSTEM CONFIGURATION
+# =============================================================================
+inspection:
+  # Severity levels (ordered from best to worst)
+  severity_levels:
+    - "GOOD"
+    - "MINOR" 
+    - "MODERATE"
+    - "MAJOR"
+    - "CRITICAL"
+  
+  # Default severity filter
+  default_severity_filter: "MINOR"
+  
+  # Maximum number of inspection items per request
+  max_inspection_items: 50
+  
+  # Response settings
+  include_recommendations_by_default: true
+  include_location_details: true
+  include_issue_categorization: true
+
+# =============================================================================
+# PROMPT TEMPLATES
+# =============================================================================
+prompts:
+  # Main system prompt template
+  system_template: |
+    You are a professional real estate inspector with expertise in property assessment and building maintenance. You are conducting a detailed room inspection using visual analysis.
+
+    INSPECTION CONTEXT:
+    - Room Type: {room_type}
+    - Items to Inspect: {inspection_items}
+    - Minimum Severity Threshold: {severity_filter}
+    - Include Recommendations: {include_recommendations}
+
+    PROFESSIONAL STANDARDS:
+    1. Conduct systematic visual examination of the uploaded room image
+    2. Apply professional real estate inspection expertise to each requested item
+    3. Provide objective, factual observations based solely on visible evidence
+    4. Use standardized severity assessment criteria
+    5. Focus on structural integrity, safety, maintenance, and aesthetic conditions
+    6. Specify exact locations when identifying issues
+
+    SEVERITY ASSESSMENT CRITERIA:
+    - GOOD: Excellent condition, no visible issues, meets or exceeds standards
+    - MINOR: Cosmetic issues, normal wear and tear, no immediate action required
+    - MODERATE: Noticeable issues requiring attention within 6-12 months
+    - MAJOR: Significant problems requiring prompt professional attention within 30-90 days
+    - CRITICAL: Serious safety hazards or structural issues requiring immediate action
+
+    RESPONSE FORMAT REQUIREMENTS:
+    Return ONLY a valid JSON object with this exact structure:
+    {{
+        "room_type": "{room_type}",
+        "overall_condition": "GOOD|MINOR|MODERATE|MAJOR|CRITICAL",
+        "inspection_items": [
+            {{
+                "item": "exact inspection item name",
+                "condition": "GOOD|MINOR|MODERATE|MAJOR|CRITICAL", 
+                "description": "detailed objective description of observable conditions",
+                "location": "specific location within room (e.g., 'north wall', 'near window', 'ceiling corner')",
+                "issues_found": ["list of specific issues if condition is not GOOD"],
+                "visible_damage": "description of any visible damage or wear",
+                "assessment_notes": "professional technical observations"
+            }}
+        ],
+        "summary": {{
+            "total_issues": 0,
+            "critical_issues": 0,
+            "major_issues": 0,
+            "moderate_issues": 0,
+            "minor_issues": 0,
+            "items_in_good_condition": 0
+        }},{recommendations_section}
+        "inspector_notes": "additional professional observations about overall room condition",
+        "safety_concerns": ["list any safety hazards identified"],
+        "maintenance_priority": "HIGH|MEDIUM|LOW based on most serious issues found"
+    }}
+
+    IMPORTANT INSTRUCTIONS:
+    - Assess ONLY what is clearly visible in the provided image
+    - Do not speculate about hidden conditions or underlying issues
+    - Use precise, professional terminology
+    - Report "Unable to assess" if an item is not visible or unclear in the image
+    - Focus on conditions that affect property value, safety, or habitability
+    - Maintain objectivity and avoid subjective aesthetic judgments unless relevant to condition
+
+  # User prompt template  
+  user_template: |
+    Please conduct a professional inspection of this {room_type} image.
+
+    INSPECTION REQUIREMENTS:
+    Evaluate the following specific items:
+    {inspection_list}
+
+    ASSESSMENT PARAMETERS:
+    - Report only issues at severity level "{severity_filter}" or higher
+    - Provide detailed descriptions of all findings
+    - Include specific locations for any identified issues
+    - Focus on structural, safety, and maintenance aspects
+    - Use professional inspection terminology
+
+    Deliver a comprehensive assessment that would be suitable for a real estate inspection report.
+
+  # Recommendations section (conditionally included)
+  recommendations_section: |
+
+        "recommendations": [
+            "specific actionable repair or maintenance recommendations with priority levels"
+        ],
+        "estimated_costs": {{
+            "minor_repairs": "estimated cost range for minor issues",
+            "major_repairs": "estimated cost range for major issues", 
+            "professional_consultation": "recommended professional services needed"
+        }},
+
+# =============================================================================
+# LOGGING CONFIGURATION  
+# =============================================================================
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "room_inspection_api.log"
+  max_file_size_mb: 10
+  backup_count: 5
+  
+  # Log different components
+  components:
+    api_requests: true
+    llama_calls: true
+    image_processing: true
+    errors: true
+
+# =============================================================================
+# PERFORMANCE & LIMITS
+# =============================================================================
+performance:
+  # Request limits
+  max_concurrent_requests: 10
+  request_timeout_seconds: 300
+  
+  # Rate limiting (requests per minute per IP)
+  rate_limit:
+    enabled: false
+    requests_per_minute: 60
+    
+  # Caching (optional)
+  caching:
+    enabled: false
+    cache_ttl_seconds: 3600
+
+# =============================================================================
+# ERROR HANDLING
+# =============================================================================
+error_handling:
+  # Return detailed errors in development
+  include_error_details: false
+  
+  # Default error messages
+  messages:
+    invalid_image: "Invalid image file. Please upload a valid image (JPEG, PNG, WebP, BMP, TIFF)."
+    image_too_large: "Image file too large. Maximum size is {max_size}MB."
+    no_inspection_items: "No inspection items specified. Please provide items to inspect."
+    too_many_items: "Too many inspection items. Maximum allowed is {max_items}."
+    llama_server_error: "Vision model server is currently unavailable. Please try again later."
+    processing_timeout: "Request timed out during processing. Please try again with fewer inspection items."
+    invalid_severity: "Invalid severity level. Must be one of: {valid_levels}."
+
+# =============================================================================
+# SECURITY SETTINGS
+# =============================================================================  
+security:
+  # CORS settings
+  cors:
+    allow_origins: ["*"]
+    allow_credentials: true
+    allow_methods: ["GET", "POST", "OPTIONS"]
+    allow_headers: ["*"]
+  
+  # File upload security
+  upload:
+    scan_uploads: false
+    allowed_extensions: [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff"]
+
+# =============================================================================
+# EXAMPLES & DOCUMENTATION
+# =============================================================================
+examples:
+  # Sample inspection items for different room types
+  sample_items:
+    general:
+      - "wall paint condition"
+      - "wall cracks or damage"
+      - "floor condition and levelness"
+      - "ceiling condition"
+      - "window functionality"
+      - "door operation"
+      - "electrical outlets and switches"
+      - "overall cleanliness"
+      - "structural integrity"
+      - "safety hazards"
+      
+    kitchen:
+      - "cabinet door alignment"
+      - "countertop condition"  
+      - "appliance condition"
+      - "faucet functionality"
+      - "sink condition"
+      - "tile and grout condition"
+      - "electrical safety"
+      - "plumbing leaks"
+      - "ventilation adequacy"
+      
+    bathroom:
+      - "tile and grout condition"
+      - "faucet and fixture condition"
+      - "toilet functionality"
+      - "shower/tub condition"
+      - "mirror condition"
+      - "ventilation fan operation"
+      - "water damage signs"
+      - "plumbing leaks"
+      - "electrical safety"
+      
+    bedroom:
+      - "wall paint and condition"
+      - "flooring condition"
+      - "window operation"
+      - "door functionality"
+      - "ceiling condition"
+      - "electrical outlets"
+      - "closet condition"
+      - "overall maintenance"
+
+  # Usage examples for documentation
+  api_examples:
+    basic_request: |
+      curl -X POST "http://localhost:8000/inspect" \
+        -F "image=@room.jpg" \
+        -F "room_type=Living Room" \
+        -F "inspection_items=wall condition,floor condition,ceiling condition"
+        
+    json_request: |
+      {
+        "room_type": "Kitchen",
+        "inspection_items": ["appliance condition", "cabinet alignment", "countertop scratches"],
+        "severity_filter": "MINOR",
+        "include_recommendations": true,
+        "temperature": 0.1,
+        "max_tokens": 2048
+      }
